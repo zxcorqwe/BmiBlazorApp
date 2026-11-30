@@ -1,0 +1,2 @@
+obj\Debug\net10.0\Protos/Bmi.cs \
+obj\Debug\net10.0\Protos/BmiGrpc.cs: Protos/bmi.proto

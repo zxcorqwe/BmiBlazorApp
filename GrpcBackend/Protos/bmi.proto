@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+option csharp_namespace = "GrpcBackend";
+
+package bmi;
+
+service BmiCalculator {
+  rpc CalculateBmi (BmiRequest) returns (BmiReply);
+}
+
+message BmiRequest {
+  double height_cm = 1;
+  double weight_kg = 2;
+}
+
+message BmiReply {
+  double bmi = 1;
+  string category = 2;
+}

@@ -1,11 +1,12 @@
 using BmiBlazorApp.Components;
 using BmiBlazorApp.Services;
+using BmiBlazorApp.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<BmiService>();
+builder.Services.AddSignalR();
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -25,5 +26,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapHub<BmiHub>("/bmihub");
 
 app.Run();

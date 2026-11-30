@@ -1,7 +1,28 @@
-version: '3.8'
 services:
   webapp:
     container_name: my_web_app
     build: .
     ports:
       - "8080:8080"
+
+  grpc-server:
+    build: ./GrpcBackend
+    ports:
+      - "8081:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+    networks:
+      - grpc-network
+
+  grpc-client:
+    build: ./GrpcClient
+    depends_on:
+      - grpc-server
+    environment:
+      GRPC_SERVER_ADDRESS: http://grpc-server:8080
+    networks:
+      - grpc-network
+
+networks:
+  grpc-network:
+    driver: bridge

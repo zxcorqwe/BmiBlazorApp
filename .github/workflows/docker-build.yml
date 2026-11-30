@@ -1,20 +1,48 @@
-name: Docker Build Test
+name: gRPC Network Test
 
 on:
   push:
     branches: [ "main", "master" ]
 
 jobs:
-  build:
+  grpc-test:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v3
+    - name: Build web application
+      run: docker build -t bmi-webapp:latest .
 
-    - name: Build Docker Image
+    - name: Create Docker network
+      run: docker network create grpc-network
+
+    - name: Build gRPC server image
       run: |
-        docker build -t test-app:latest .
-        echo "Образ успешно собран!"
+        cd GrpcBackend
+        docker build -t grpc-backend .
+
+    - name: Build gRPC client image
+      run: |
+        cd GrpcClient
+        docker build -t grpc-client .
+
+    - name: Start gRPC server
+      run: |
+        docker run -d --name grpc-server \
+          --network grpc-network \
+          -p 8080:8080 \
+          -e ASPNETCORE_URLS=http://+:8080 \
+          grpc-backend
+        sleep 10
+        docker ps --filter name=grpc-server
+
+    - name: Run gRPC client in the shared network
+      run: |
+        docker run --rm --name grpc-client \
+          --network grpc-network \
+          -e GRPC_SERVER_ADDRESS=http://grpc-server:8080 \
+          grpc-client
+
+    - name: Inspect shared Docker network
+      run: docker network inspect grpc-network
