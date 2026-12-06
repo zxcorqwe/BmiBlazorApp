@@ -1,0 +1,67 @@
+name: Docker Network Test
+
+on:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Create user-defined Docker network
+      run: docker network create app-network
+
+    - name: Start PostgreSQL
+      run: |
+        docker run -d --name db \
+          --network app-network \
+          --health-cmd "pg_isready -U postgres -d appdb" \
+          --health-interval 5s \
+          --health-timeout 5s \
+          --health-retries 10 \
+          -e POSTGRES_PASSWORD=postgres \
+          -e POSTGRES_DB=appdb \
+          postgres:16
+
+    - name: Wait for PostgreSQL to become healthy
+      run: |
+        for attempt in $(seq 1 30); do
+          status=$(docker inspect --format='{{.State.Health.Status}}' db)
+          if [ "$status" = "healthy" ]; then
+            exit 0
+          fi
+          if [ "$status" = "unhealthy" ]; then
+            docker logs db
+            exit 1
+          fi
+          sleep 2
+        done
+        docker logs db
+        exit 1
+
+    - name: Build application image
+      run: docker build -t backend-app .
+
+    - name: Start application
+      run: |
+        docker run -d --name backend-container \
+          --network app-network \
+          -p 8080:8080 \
+          -e DB_CONNECTION="Host=db;Port=5432;Database=appdb;Username=postgres;Password=postgres" \
+          backend-app
+
+    - name: Verify container network and /items endpoint
+      run: |
+        for attempt in $(seq 1 30); do
+          if curl --fail http://localhost:8080/items; then
+            echo "Container network communication works!"
+            docker network inspect app-network
+            exit 0
+          fi
+          sleep 2
+        done
+        docker logs backend-container
+        exit 1

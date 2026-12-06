@@ -4,6 +4,13 @@ services:
     build: .
     ports:
       - "8080:8080"
+    environment:
+      DB_CONNECTION: Host=db;Port=5432;Database=appdb;Username=postgres;Password=postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
 
   grpc-server:
     build: ./GrpcBackend
@@ -23,6 +30,21 @@ services:
     networks:
       - grpc-network
 
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-network
+
 networks:
+  app-network:
+    driver: bridge
   grpc-network:
     driver: bridge

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BmiBlazorApp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1515eefad9cce1781a39b5e93da8cd052a56c327")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+285f5edb41a8a251b04b4d59834417aef07c4abe")]
 [assembly: System.Reflection.AssemblyProductAttribute("BmiBlazorApp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BmiBlazorApp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
