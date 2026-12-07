@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<BmiService>();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<MessagePublisher>();
+builder.Services.AddHostedService<RabbitMqConsumerService>();
 
 var connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION")
     ?? "Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=postgres";
@@ -44,5 +46,11 @@ app.MapHub<BmiHub>("/bmihub");
 
 app.MapGet("/items", async (AppDbContext db) =>
     await db.Items.ToListAsync());
+
+app.MapPost("/send", async (MessagePublisher publisher, string text) =>
+{
+    await publisher.PublishAsync(text);
+    return Results.Ok($"Сообщение отправлено: {text}");
+});
 
 app.Run();

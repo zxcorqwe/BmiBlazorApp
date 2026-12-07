@@ -1,0 +1,64 @@
+name: RabbitMQ Communication Test
+
+on:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  rabbitmq-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: appdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d appdb"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:3-management
+        ports:
+          - 5672:5672
+          - 15672:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Build application image
+      run: docker build -t rmq-app .
+
+    - name: Start application container
+      run: |
+        docker run -d --name app-container \
+          --network host \
+          -e ASPNETCORE_URLS=http://+:8080 \
+          -e RABBITMQ_HOST=localhost \
+          -e DB_CONNECTION="Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=postgres" \
+          rmq-app
+        for attempt in $(seq 1 30); do
+          if curl --fail --silent http://localhost:8080/items >/dev/null; then
+            exit 0
+          fi
+          sleep 2
+        done
+        docker logs app-container
+        exit 1
+
+    - name: Send and verify RabbitMQ message
+      run: |
+        curl --fail -X POST "http://localhost:8080/send?text=HelloFromCI"
+        sleep 5
+        docker logs app-container | tee rabbitmq-app.log
+        grep "HelloFromCI" rabbitmq-app.log
+        echo "Сообщение успешно обработано!"
